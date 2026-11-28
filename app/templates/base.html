@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ 'dark' if request.cookies.get('mcp_guard_theme') == 'dark' else 'light' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title or "MCP Guard" }}</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2L4 7v8c0 7.7 5.1 14.9 12 17 6.9-2.1 12-9.3 12-17V7L16 2z' fill='%230f172a'/%3E%3Cpath d='M11.5 16.5l3 3 6-6.5' fill='none' stroke='%2322c55e' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --primary: #0f172a;
+            --primary-hover: #1e293b;
+            --danger: #b91c1c;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            line-height: 1.5;
+        }
+        .container { max-width: 980px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.85rem 1.25rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        header a { color: var(--text); text-decoration: none; font-weight: 500; }
+        header a:hover { text-decoration: underline; }
+        .brand { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 0.85rem;
+            margin-bottom: 1.5rem;
+        }
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem 1.15rem;
+        }
+        .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+        .stat-value { font-size: 1.65rem; font-weight: 700; margin-top: 0.2rem; }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.15rem 1.25rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        }
+        .badge {
+            display: inline-block;
+            padding: 0.18rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            background: #f1f5f9;
+            color: #334155;
+        }
+        .risk-critical { background: #fee2e2; color: #991b1b; }
+        .risk-high { background: #ffedd5; color: #9a3412; }
+        .risk-medium { background: #fef9c3; color: #854d0e; }
+        .risk-low { background: #dcfce7; color: #166534; }
+        .alert { padding: 0.85rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.92rem; }
+        .alert-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .alert-success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+        input[type="text"], input[type="email"], input[type="password"], input[type="url"] {
+            padding: 0.5rem 0.7rem;
+            width: 100%;
+            max-width: 380px;
+            margin-bottom: 0.6rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.92rem;
+        }
+        button {
+            padding: 0.5rem 0.95rem;
+            border-radius: 6px;
+            border: 1px solid var(--primary);
+            background: var(--primary);
+            color: #fff;
+            font-weight: 500;
+            font-size: 0.88rem;
+            cursor: pointer;
+        }
+        button:hover { background: var(--primary-hover); }
+        button.btn-secondary { background: #fff; color: var(--text); border-color: #cbd5e1; }
+        button.btn-secondary:hover { background: #f8fafc; }
+        button.btn-danger { background: var(--danger); border-color: var(--danger); }
+        table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.92rem; }
+        th, td { text-align: left; padding: 0.65rem 0.5rem; border-bottom: 1px solid var(--border); }
+        th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+        code { background: #f1f5f9; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.85rem; }
+        .row-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 0.75rem; }
+        h2 { font-size: 1.15rem; margin: 1.5rem 0 0.75rem; letter-spacing: -0.01em; }
+        pre {
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 0.9rem 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 0.84rem;
+            line-height: 1.45;
+            margin: 0.5rem 0 1rem;
+        }
+        pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .theme-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            background: #f4f4f5;
+            color: #000000;
+            border: 1px solid #d4d4d8;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .theme-btn:hover {
+            background: #e4e4e7;
+        }
+
+        /* Neutral Grey Dark Theme */
+        [data-theme="dark"] body {
+            background: #18181b;
+            color: #f4f4f5;
+        }
+        [data-theme="dark"] header {
+            background: #27272a;
+            border-color: #3f3f46;
+        }
+        [data-theme="dark"] .brand,
+        [data-theme="dark"] a {
+            color: #f4f4f5;
+        }
+        [data-theme="dark"] .card,
+        [data-theme="dark"] .stat-card {
+            background: #27272a;
+            border-color: #3f3f46;
+            color: #f4f4f5;
+        }
+        [data-theme="dark"] th,
+        [data-theme="dark"] td {
+            border-bottom-color: #3f3f46;
+        }
+        [data-theme="dark"] th,
+        [data-theme="dark"] .stat-label {
+            color: #a1a1aa;
+        }
+        [data-theme="dark"] input,
+        [data-theme="dark"] select,
+        [data-theme="dark"] textarea {
+            background: #18181b;
+            color: #f4f4f5;
+            border-color: #52525b;
+        }
+        [data-theme="dark"] code {
+            background: #3f3f46;
+            color: #f4f4f5;
+        }
+        [data-theme="dark"] pre {
+            background: #121214;
+            border: 1px solid #3f3f46;
+        }
+        [data-theme="dark"] .btn-secondary {
+            background: #3f3f46;
+            color: #f4f4f5;
+            border-color: #52525b;
+        }
+        [data-theme="dark"] .alert-success {
+            background: #14532d;
+            border-color: #166534;
+            color: #dcfce7;
+        }
+        [data-theme="dark"] .alert-error {
+            background: #450a0a;
+            border-color: #991b1b;
+            color: #fee2e2;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="/" class="brand" style="display:inline-flex; align-items:center; gap:0.55rem; text-decoration:none; font-weight:700;">
+            <svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M16 2L4 7V15C4 22.7 9.1 29.9 16 32C22.9 29.9 28 22.7 28 15V7L16 2Z" fill="#0f172a"/>
+                <path d="M11.5 16.5L14.5 19.5L20.5 13" stroke="#22c55e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>MCP Guard</span>
+        </a>
+
+        <div class="header-right">
+            <form method="post" action="/web/theme" style="margin:0;">
+                <button type="submit" class="theme-btn" title="Toggle theme" aria-label="Toggle theme">
+                    {% if request.cookies.get('mcp_guard_theme') == 'dark' %}
+                    <!-- Simple Black Sun -->
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#000000" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+                    </svg>
+                    {% else %}
+                    <!-- Simple Black Moon -->
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#000000" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                    {% endif %}
+                </button>
+            </form>
+
+            {% if user %}
+            <form method="post" action="/web/logout" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-secondary">Logout</button>
+            </form>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    {% if message %}
+    <div class="alert alert-success">{{ message }}</div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+<footer style="margin-top:3rem; padding-top:1rem; border-top:1px solid #eee; font-size:0.85rem; color:#666;">
+    <a href="/privacy">Privacy Notice (Law 09-08)</a> · <a href="/legal">Legal Notice (Mentions Légales)</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if new_plaintext_key %}
+<div class="alert alert-success">
+    <strong>New API Key (copy now — it will never be shown again):</strong><br>
+    <code>{{ new_plaintext_key }}</code>
+</div>
+{% endif %}
+{% if new_invite_url %}
+<div class="alert alert-success">
+    <strong>Invite Link Created (copy now — valid for 7 days):</strong><br>
+    <code>{{ new_invite_url }}</code>
+</div>
+{% endif %}
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Reviews</div>
+        <div class="stat-value">{{ stats.total_reviews }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Pending Approval</div>
+        <div class="stat-value">{{ stats.pending }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Critical Alerts</div>
+        <div class="stat-value" style="color:#991b1b;">{{ stats.critical }}</div>
+    </div>
+    {% if user.role == "admin" %}
+    <div class="stat-card">
+        <div class="stat-label">Active API Keys</div>
+        <div class="stat-value">{{ stats.active_keys }}</div>
+    </div>
+    {% endif %}
+</div>
+
+<h2>MCP Change Review Queue</h2>
+{% if not reviews %}
+    <p>No manifest changes recorded yet. Push a manifest to <code>POST /ingest/manifest</code> using an API key.</p>
+{% else %}
+    {% for r in reviews %}
+    <div class="card">
+        <div>
+            <strong>Review #{{ r.id }}</strong> — Server: <code>{{ r.server_name }}</code> ({{ r.environment }})
+            <span class="badge risk-{{ r.risk_level }}">{{ r.risk_level }}</span>
+            <span class="badge">{{ r.status }}</span>
+        </div>
+        <div style="margin-top:0.5rem; font-size:0.9rem;">
+            <strong>Added:</strong> {{ r.diff.added_tools or "None" }} |
+            <strong>Removed:</strong> {{ r.diff.removed_tools or "None" }} |
+            <strong>Modified:</strong> {{ r.diff.modified_tools or "None" }}
+        </div>
+
+        {% if r.status == "pending" and user.role == "admin" %}
+        <form method="post" action="/web/reviews/{{ r.id }}/decision" class="row-actions">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="text" name="note" placeholder="Optional review note..." style="margin:0; max-width:260px;">
+            <button type="submit" name="decision" value="approved">Approve</button>
+            <button type="submit" name="decision" value="rejected">Reject</button>
+        </form>
+        {% elif r.receipt_hmac %}
+        <div style="margin-top:0.5rem; font-size:0.85rem; color:#555;">
+            <strong>Note:</strong> {{ r.review_note or "—" }}<br>
+            <strong>HMAC Receipt:</strong> <code>{{ r.receipt_hmac }}</code>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+{% endif %}
+
+{% if user.role == "admin" %}
+<div class="card" style="margin-top: 1.5rem;">
+    <h2 style="margin-top:0;">Critical Change Alerts (Slack / Webhook)</h2>
+    <p style="font-size:0.9rem; color:#64748b; margin-top:0;">
+        Receive an instant POST notification whenever a <code>CRITICAL</code> tool change is ingested.
+        Leave blank to disable.
+    </p>
+    <form method="post" action="/web/settings/webhook" class="row-actions">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input
+            type="url"
+            name="webhook_url"
+            value="{{ webhook_url or '' }}"
+            placeholder="https://hooks.slack.com/services/..."
+            style="margin:0; max-width:460px;"
+        >
+        <button type="submit">Save Webhook</button>
+    </form>
+</div>
+<hr style="margin: 2rem 0;">
+<h2>CI/CD API Keys (Admin Only)</h2>
+<form method="post" action="/web/api-keys" class="row-actions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="text" name="name" placeholder="Key name (e.g. github-actions)" minlength="2" maxlength="100" required style="margin:0;">
+    <button type="submit">Generate API Key</button>
+</form>
+
+{% if api_keys %}
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Prefix</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for k in api_keys %}
+        <tr>
+            <td>{{ k.name }}</td>
+            <td><code>{{ k.key_prefix }}...</code></td>
+            <td>{{ "Active" if k.is_active else "Revoked" }}</td>
+            <td>
+                {% if k.is_active %}
+                <form method="post" action="/web/api-keys/{{ k.id }}/revoke" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit">Revoke</button>
+                </form>
+                {% else %}
+                —
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+<div class="card" style="margin-top: 1.5rem;">
+    <h2 style="margin-top:0;">Quickstart: Connect Your CI/CD</h2>
+    <p style="font-size:0.9rem; color:#64748b; margin-top:0;">
+        Generate an API key above, save it as a secret named <code>MCP_GUARD_API_KEY</code>,
+        and push your MCP server's tool manifest on every deploy.
+    </p>
+
+    <h3 style="font-size:0.95rem; margin-bottom:0.25rem;">1. Quick Test (cURL)</h3>
+    <pre><code>curl -X POST "{{ base_url }}/ingest/manifest" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: mcpg_YOUR_KEY_HERE" \
+  -d '{
+    "server_name": "postgres-mcp",
+    "environment": "production",
+    "manifest": {
+      "tools": [
+        {"name": "read_users", "description": "Read user rows"}
+      ]
+    }
+  }'</code></pre>
+
+    <h3 style="font-size:0.95rem; margin-bottom:0.25rem;">2. GitHub Actions Workflow</h3>
+    <pre><code># .github/workflows/mcp-guard.yml
+name: MCP Guard Manifest Check
+on:
+  push:
+    branches: [main]
+
+jobs:
+  push-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push MCP manifest to MCP Guard
+        env:
+          MCP_GUARD_API_KEY: {% raw %}${{ secrets.MCP_GUARD_API_KEY }}{% endraw %}
+        run: |
+          curl --fail-with-body -X POST "{{ base_url }}/ingest/manifest" \
+            -H "Content-Type: application/json" \
+            -H "X-API-Key: $MCP_GUARD_API_KEY" \
+            -d "$(jq -n \
+              --arg name "postgres-mcp" \
+              --arg env "production" \
+              --slurpfile manifest ./mcp-manifest.json \
+              '{server_name: $name, environment: $env, manifest: $manifest[0]}')"</code></pre>
+</div>
+<div class="card" style="margin-top: 1.5rem;">
+    <h2 style="margin-top:0;">Team Members &amp; Invites (Admin Only)</h2>
+    <form method="post" action="/web/invites" class="row-actions">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="email" name="email" placeholder="teammate@company.com" required style="margin:0; max-width:260px;">
+        <select name="role" style="padding:0.5rem; border:1px solid #cbd5e1; border-radius:6px;">
+            <option value="member">Member (Read-Only)</option>
+            <option value="admin">Admin (Can Approve)</option>
+        </select>
+        <button type="submit">Create Invite Link</button>
+    </form>
+
+    <h3 style="font-size:0.95rem; margin-top:1.25rem;">Members</h3>
+    <table>
+        <thead>
+            <tr><th>Email</th><th>Role</th></tr>
+        </thead>
+        <tbody>
+            {% for m in team_members %}
+            <tr>
+                <td>{{ m.email }}</td>
+                <td><code>{{ m.role }}</code></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if pending_invites %}
+    <h3 style="font-size:0.95rem; margin-top:1.25rem;">Pending Invites</h3>
+    <table>
+        <thead>
+            <tr><th>Email</th><th>Role</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+            {% for inv in pending_invites %}
+            <tr>
+                <td>{{ inv.email }}</td>
+                <td><code>{{ inv.role }}</code></td>
+                <td>
+                    <form method="post" action="/web/invites/{{ inv.id }}/revoke" style="margin:0;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn-secondary">Revoke</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

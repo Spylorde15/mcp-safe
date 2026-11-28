@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <h2>Account &amp; Privacy (Law 09-08)</h2>
+    <p>
+        <strong>Email:</strong> {{ user.email }}<br>
+        <strong>Role:</strong> <code>{{ user.role }}</code><br>
+        <strong>Consent Accepted:</strong> {{ user.consent_accepted_at }} (<code>{{ user.consent_version }}</code>)
+    </p>
+</div>
+
+<div class="card">
+    <h3>Export My Personal Data (Right of Access — Art. 7)</h3>
+    <p>Download a JSON copy of all personal data stored for your account.</p>
+    <a href="/account/export"><button type="button">Download My Data (JSON)</button></a>
+</div>
+
+<div class="card" style="border-color: #fca5a5;">
+    <h3 style="color: #991b1b;">Delete Account (Right of Erasure — Art. 8)</h3>
+    <p>
+        Permanently deletes your account. If you are the only user in your organization,
+        all organization servers, snapshots, reviews, and API keys will also be permanently deleted.
+    </p>
+    <form method="post" action="/account/delete">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Confirm your password to delete</label><br>
+        <input type="password" name="password" required><br>
+        <button type="submit" style="background:#991b1b; color:#fff; border:none; border-radius:4px;">
+            Permanently Delete My Account
+        </button>
+    </form>
+</div>
+{% endblock %}

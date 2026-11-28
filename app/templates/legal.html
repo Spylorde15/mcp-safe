@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <h1>Legal Notice (Mentions Légales)</h1>
+    <p>Published in accordance with Moroccan Laws 31-08 and 53-05.</p>
+
+    <ul>
+        <li><strong>Publisher:</strong> {{ legal.entity_name }}</li>
+        <li><strong>ICE:</strong> <code>{{ legal.ice }}</code></li>
+        <li><strong>Address:</strong> {{ legal.address }}</li>
+        <li><strong>Contact Email:</strong> {{ legal.contact_email }}</li>
+        <li><strong>Hosting Provider:</strong> {{ legal.hosting_provider }}</li>
+        <li><strong>CNDP Reference:</strong> <code>{{ legal.cndp_num }}</code></li>
+    </ul>
+</div>
+{% endblock %}

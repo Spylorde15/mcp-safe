@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <h1>Privacy Notice (Law 09-08)</h1>
+    <p><strong>Version:</strong> v1.0</p>
+
+    <h3>1. Data Controller</h3>
+    <p>
+        <strong>Entity:</strong> {{ legal.entity_name }}<br>
+        <strong>Address:</strong> {{ legal.address }}<br>
+        <strong>Contact:</strong> {{ legal.contact_email }}<br>
+        <strong>CNDP Declaration Reference:</strong> <code>{{ legal.cndp_num }}</code>
+    </p>
+
+    <h3>2. Personal Data Collected (Data Minimization)</h3>
+    <ul>
+        <li>Account email address and Argon2id password hash</li>
+        <li>Organization name and role (<code>admin</code> or <code>member</code>)</li>
+        <li>Timestamp and version of your privacy consent</li>
+        <li>Audit trail of MCP review decisions you submit</li>
+    </ul>
+
+    <h3>3. Purpose &amp; Security (Art. 23)</h3>
+    <p>
+        Your data is processed solely to provide authentication, access control, and tamper-evident
+        MCP permission monitoring. We do not sell your data or use third-party ad trackers.
+    </p>
+
+    <h3>4. Your Rights Under Law 09-08</h3>
+    <p>
+        In accordance with Moroccan Law 09-08, you have the right to access, rectify, oppose, and
+        delete your personal data at any time. Logged-in users can export their data in JSON format
+        or permanently delete their account directly from the <a href="/account">Account &amp; Privacy</a>
+        page, or by contacting <code>{{ legal.contact_email }}</code>.
+    </p>
+</div>
+{% endblock %}

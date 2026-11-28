@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+    <div class="card">
+        <h2>Log In</h2>
+        <form method="post" action="/web/login">
+            <label>Email</label><br>
+            <input type="email" name="email" required><br>
+            <label>Password</label><br>
+            <input type="password" name="password" required><br>
+            <button type="submit">Log In</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Create Organization</h2>
+        <form method="post" action="/web/register">
+            <label>Organization Name</label><br>
+            <input type="text" name="organization_name" minlength="2" maxlength="120" required><br>
+            <label>Email</label><br>
+            <input type="email" name="email" required><br>
+            <label>Password (min 12 chars)</label><br>
+            <input type="password" name="password" minlength="12" maxlength="128" required><br>
+            <label style="display:block; margin: 0.5rem 0;">
+                <input type="checkbox" name="consent_accepted" value="true" required>
+                I consent to the processing of my account data in accordance with Law 09-08.
+            </label>
+            <button type="submit">Register</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width: 460px; margin: 2rem auto;">
+    <h2 style="margin-top:0;">Join {{ org_name }}</h2>
+    <p style="font-size:0.9rem; color:#64748b;">
+        You've been invited as a <code>{{ invite.role }}</code>. Set a password to activate your account.
+    </p>
+
+    <form method="post" action="/invite/{{ raw_token }}">
+        <label>Email</label><br>
+        <input type="email" value="{{ invite.email }}" disabled><br>
+
+        <label>Password (min 12 chars)</label><br>
+        <input type="password" name="password" minlength="12" maxlength="128" required><br>
+
+        <label style="display:block; margin: 0.75rem 0;">
+            <input type="checkbox" name="consent_accepted" value="true" required>
+            I consent to the processing of my account data in accordance with Law 09-08.
+        </label>
+
+        <button type="submit">Accept Invite &amp; Join</button>
+    </form>
+</div>
+{% endblock %}
