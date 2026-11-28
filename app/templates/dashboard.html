@@ -225,10 +225,30 @@ jobs:
 </div>
 {% endif %}
 <section class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+    <h3 style="margin: 0;">Alert Webhook (Slack / Discord)</h3>
+    {% if organization and organization.webhook_url %}
+      <span class="badge badge-low">Active</span>
+    {% else %}
+      <span class="badge badge-neutral">Not Configured</span>
+    {% endif %}
+  </div>
+  <form method="post" action="/settings/webhook" class="inline-form">
+    <input
+      type="url"
+      name="webhook_url"
+      value="{{ organization.webhook_url if organization and organization.webhook_url else '' }}"
+      placeholder="https://hooks.slack.com/services/..."
+    />
+    <button type="submit">Save Webhook</button>
+  </form>
+</section>
+
+<section class="card">
   <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
     <h3 style="margin: 0;">Connect an MCP Server</h3>
     <div style="display: flex; gap: 0.5rem;">
-      <button type="button" class="snippet-tab" data-target="snippet-curl" onclick="switchSnippet('snippet-curl')">cURL</button>
+      <button type="button" class="snippet-tab active" data-target="snippet-curl" onclick="switchSnippet('snippet-curl')">cURL</button>
       <button type="button" class="snippet-tab" data-target="snippet-ps" onclick="switchSnippet('snippet-ps')">PowerShell</button>
       <button type="button" class="snippet-tab" data-target="snippet-gha" onclick="switchSnippet('snippet-gha')">GitHub Actions</button>
       <button type="button" id="copy-snippet-btn" onclick="copyActiveSnippet()">Copy</button>
@@ -291,6 +311,9 @@ Invoke-RestMethod -Uri "{{ request.base_url }}ingest/manifest" -Method Post -Hea
     document.querySelectorAll(".snippet-block").forEach((el) => {
       el.style.display = el.id === id ? "block" : "none";
     });
+    document.querySelectorAll(".snippet-tab").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.target === id);
+    });
   }
 
   async function copyActiveSnippet() {
@@ -305,7 +328,7 @@ Invoke-RestMethod -Uri "{{ request.base_url }}ingest/manifest" -Method Post -Hea
       setTimeout(() => (btn.textContent = "Copy"), 1800);
     }
   }
-  </script>
+</script>
   <h3>Alert Webhook (Slack / Discord)</h3>
   <form method="post" action="/settings/webhook">
     <input
