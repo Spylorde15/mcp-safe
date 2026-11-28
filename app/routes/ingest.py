@@ -19,6 +19,7 @@ from app.models import (
     RiskLevel,
     utcnow,
 )
+from app.services.alerts import send_risk_alert
 
 router = APIRouter(prefix="/ingest", tags=["ingest"])
 
@@ -126,6 +127,17 @@ def ingest_manifest(
     db.add(review)
     db.commit()
     db.refresh(review)
+    org = db.get(Organization, org_id)
+    if org and org.webhook_url and risk_level in {"high", "critical"}:
+        background_tasks.add_task(
+            send_risk_alert,
+            webhook_url=org.webhook_url,
+            server_name=payload.server_name,
+            risk_level=risk_level,
+            review_id=review.id,
+            diff_summary=diff_summary,
+        )
+
     if review.risk_level == RiskLevel.CRITICAL:
         org = db.get(Organization, org_id)
         if org and org.webhook_url:

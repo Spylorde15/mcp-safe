@@ -677,3 +677,24 @@ def web_toggle_theme(request: Request) -> Response:
         path="/",
     )
     return response
+@router.post("/settings/webhook")
+def update_webhook(
+    request: Request,
+    webhook_url: str = Form(default=""),
+    db: Session = Depends(get_db),
+) -> Response:
+    # Replace this line with the exact user lookup from dashboard() (Step 1):
+    user = get_current_user(request, db)
+    if user is None:
+        return RedirectResponse(url="/login", status_code=303)
+
+    cleaned = webhook_url.strip()
+    if cleaned and not cleaned.startswith(("https://", "http://")):
+        raise HTTPException(status_code=400, detail="Webhook URL must start with https://")
+
+    org = db.get(Organization, user.organization_id)
+    if org:
+        org.webhook_url = cleaned or None
+        db.commit()
+
+    return RedirectResponse(url="/", status_code=303)

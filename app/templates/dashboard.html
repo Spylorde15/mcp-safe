@@ -224,5 +224,16 @@ jobs:
     {% endif %}
 </div>
 {% endif %}
-
+<section class="card">
+  <h3>Alert Webhook (Slack / Discord)</h3>
+  <form method="post" action="/settings/webhook">
+    <input
+      type="url"
+      name="webhook_url"
+      value="{{ organization.webhook_url or '' }}"
+      placeholder="https://hooks.slack.com/services/..."
+    />
+    <button type="submit">Save Webhook</button>
+  </form>
+</section>
 {% endblock %}
