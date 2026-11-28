@@ -230,7 +230,7 @@ jobs:
     <input
       type="url"
       name="webhook_url"
-      value="{{ organization.webhook_url or '' }}"
+      value="{{ organization.webhook_url if organization and organization.webhook_url else '' }}"
       placeholder="https://hooks.slack.com/services/..."
     />
     <button type="submit">Save Webhook</button>

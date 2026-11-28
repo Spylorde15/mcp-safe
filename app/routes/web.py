@@ -178,6 +178,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> Response:
         new_plaintext_key=new_plaintext_key,
         new_invite_url=new_invite_url,
     )
+    ctx["organization"] = db.get(Organization, user.organization_id)
     response = templates.TemplateResponse(request, "dashboard.html", ctx)
     if new_plaintext_key is not None:
         response.delete_cookie(key=FLASH_KEY_COOKIE_NAME, path="/")
