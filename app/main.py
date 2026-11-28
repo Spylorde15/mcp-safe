@@ -8,10 +8,16 @@ from app.config import settings
 from app.database import Base, engine
 from app.rate_limit import rate_limit_middleware
 from app.routes import api_keys, auth, ingest, legal, reviews, web
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    try:
+    Base.metadata.create_all(bind=engine)
+    except (IntegrityError, ProgrammingError):
+    # Another concurrent serverless instance created the tables first
+    pass
     Base.metadata.create_all(bind=engine)
     yield
 
