@@ -12,13 +12,11 @@ from sqlalchemy.exc import IntegrityError, ProgrammingError
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI):
     try:
-    Base.metadata.create_all(bind=engine)
-    except (IntegrityError, ProgrammingError):
-    # Another concurrent serverless instance created the tables first
-    pass
-    Base.metadata.create_all(bind=engine)
+        Base.metadata.create_all(bind=engine)
+    except Exception as exc:
+        print(f"DB init skipped: {exc}", flush=True)
     yield
 
 
