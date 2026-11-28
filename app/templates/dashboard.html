@@ -225,6 +225,87 @@ jobs:
 </div>
 {% endif %}
 <section class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+    <h3 style="margin: 0;">Connect an MCP Server</h3>
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="button" class="snippet-tab" data-target="snippet-curl" onclick="switchSnippet('snippet-curl')">cURL</button>
+      <button type="button" class="snippet-tab" data-target="snippet-ps" onclick="switchSnippet('snippet-ps')">PowerShell</button>
+      <button type="button" class="snippet-tab" data-target="snippet-gha" onclick="switchSnippet('snippet-gha')">GitHub Actions</button>
+      <button type="button" id="copy-snippet-btn" onclick="copyActiveSnippet()">Copy</button>
+    </div>
+  </div>
+
+  <p style="margin: 0.5rem 0 0.75rem; opacity: 0.8; font-size: 0.9rem;">
+    Replace <code>mcpg_YOUR_API_KEY</code> with an active API key from above.
+  </p>
+
+  <pre id="snippet-curl" class="snippet-block" style="overflow-x: auto; padding: 1rem; border-radius: 8px; background: rgba(128,128,128,0.12); margin: 0;"><code>curl -X POST "{{ request.base_url }}ingest/manifest" \
+  -H "X-API-Key: mcpg_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "server_name": "my-mcp-server",
+    "manifest": {
+      "tools": [
+        {
+          "name": "read_file",
+          "description": "Read a local file",
+          "inputSchema": { "type": "object" }
+        }
+      ]
+    }
+  }'</code></pre>
+
+  <pre id="snippet-ps" class="snippet-block" style="display: none; overflow-x: auto; padding: 1rem; border-radius: 8px; background: rgba(128,128,128,0.12); margin: 0;"><code>$headers = @{
+    "X-API-Key"    = "mcpg_YOUR_API_KEY"
+    "Content-Type" = "application/json"
+}
+
+$body = @{
+    server_name = "my-mcp-server"
+    manifest = @{
+        tools = @(
+            @{
+                name = "read_file"
+                description = "Read a local file"
+                inputSchema = @{ type = "object" }
+            }
+        )
+    }
+} | ConvertTo-Json -Depth 6
+
+Invoke-RestMethod -Uri "{{ request.base_url }}ingest/manifest" -Method Post -Headers $headers -Body $body</code></pre>
+
+  <pre id="snippet-gha" class="snippet-block" style="display: none; overflow-x: auto; padding: 1rem; border-radius: 8px; background: rgba(128,128,128,0.12); margin: 0;"><code>- name: Report MCP Manifest to MCP Guard
+  run: |
+    curl -f -X POST "{{ request.base_url }}ingest/manifest" \
+      -H "X-API-Key: {% raw %}${{ secrets.MCP_GUARD_API_KEY }}{% endraw %}" \
+      -H "Content-Type: application/json" \
+      -d @manifest.json</code></pre>
+</section>
+
+<script>
+  let activeSnippetId = "snippet-curl";
+
+  function switchSnippet(id) {
+    activeSnippetId = id;
+    document.querySelectorAll(".snippet-block").forEach((el) => {
+      el.style.display = el.id === id ? "block" : "none";
+    });
+  }
+
+  async function copyActiveSnippet() {
+    const code = document.querySelector(`#${activeSnippetId} code`).innerText;
+    const btn = document.getElementById("copy-snippet-btn");
+    try {
+      await navigator.clipboard.writeText(code);
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy"), 1800);
+    } catch {
+      btn.textContent = "Copy failed";
+      setTimeout(() => (btn.textContent = "Copy"), 1800);
+    }
+  }
+  </script>
   <h3>Alert Webhook (Slack / Discord)</h3>
   <form method="post" action="/settings/webhook">
     <input
